@@ -8,11 +8,11 @@ face, in words, as a calendar page, and as a bar showing how much of the day has
 In your frame, open Settings and paste this under Modules:
 
 ```
-atamsingh/family-frame-clock
+atamsingh/family-frame-module-clock
 ```
 
 You get the newest version, pinned: it won't change until you choose to. For a particular one, add its tag, like
-`atamsingh/family-frame-clock@v1.2.0`.
+`atamsingh/family-frame-module-clock@v1.2.0`.
 
 A new frame already comes with a copy of this module, so remove that one first.
 
@@ -71,7 +71,7 @@ time zones.
 To redo the pictures, run this in a copy of the Family Frame repo:
 
 ```bash
-npm run pictures -- ../family-frame-clock
+npm run pictures -- ../family-frame-module-clock
 ```
 
 To release a version, change `version` in `module.json`, commit, and tag the commit with the same number, like
