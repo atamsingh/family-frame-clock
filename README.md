@@ -45,7 +45,7 @@ press a clock to change them.
 | Second hand | Face | On |
 
 When it's a different day somewhere else and the tile has no date on it, the weekday goes after the name, like
-"Honolulu, Thu". The full page always shows the screen's own time. Dates are in the screen's language.
+"Honolulu, Thu". The full page shows the first clock on the wall. Dates are in the screen's language.
 
 ## Themes
 
