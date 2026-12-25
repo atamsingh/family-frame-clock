@@ -1,0 +1,15 @@
+{
+  "id": "clock",
+  "name": "Clock",
+  "description": "The time and date: in big digits, on a clock face, in words, as a calendar page, or as a bar showing how much of the day has gone.",
+  "version": "1.1.0",
+  "contract": 1,
+  "views": [
+    { "id": "digital", "sizes": ["12x5", "12x3", "8x4", "6x4", "6x2", "4x2"] },
+    { "id": "face", "sizes": ["8x8", "6x6", "4x4", "3x3", "2x2"] },
+    { "id": "words", "sizes": ["12x4", "12x2", "6x4", "4x4"] },
+    { "id": "date", "sizes": ["6x6", "4x4", "3x3", "2x2"] },
+    { "id": "day", "sizes": ["12x2", "12x1", "6x2", "6x1"] },
+    { "id": "page", "sizes": ["full"] }
+  ]
+}
