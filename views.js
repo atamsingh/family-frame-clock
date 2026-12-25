@@ -1,5 +1,8 @@
-// Clock: the time and date, five ways. Everything runs in the browser, so it follows the screen's own time zone, and
-// its language and 12 or 24 hour style (except "words", which is in English).
+// Clock: the time and date, five ways. Everything runs in the browser, so without settings it follows the screen's own
+// time zone, language and 12 or 24 hour style (except "words", which is in English).
+//
+// Each tile has its own settings, listed in module.json. They arrive in frame.settings with the defaults filled in, and
+// the view is mounted again when one changes, so there's nothing to listen for.
 //
 // Colours and fonts all come from the frame's theme, through CSS variables:
 //   --ink           the time, the hands
@@ -10,6 +13,15 @@
 //   --radius        corners of the calendar page
 
 const css = `
+  .clock { height: 100%; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  .clock.named { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .clock.named.low { grid-template: minmax(0, 1fr) / fit-content(45%) minmax(0, 1fr); align-items: center; }
+  .clock > .area { min-width: 0; min-height: 0; height: 100%; }
+  .name { min-width: 0; padding: .55em .5em .2em; display: flex; justify-content: center; line-height: 1.1; font-weight: 600; white-space: nowrap; }
+  .name span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .name span:last-child { flex: none; }
+  .low .name { padding: 0 0 0 1em; }
+
   .box { width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden; }
   .fit { width: max-content; line-height: 1; white-space: nowrap; }
   .show { font-family: var(--font-display); font-weight: 700; }
@@ -67,9 +79,28 @@ function fitter(box, inner, wide = 0.88, tall = 0.78) {
   };
 }
 
-function digital(el, { cols, rows }) {
+/**
+ * What a clock on the wall reads in a time zone ("" is the screen's own), as a Date whose UTC fields hold it. Reading
+ * those, and never the local ones, keeps it right when either place changes its clocks.
+ */
+export function timeIn(zone, now) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: zone || undefined, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric",
+  }).formatToParts(now);
+  const p = Object.fromEntries(parts.map(({ type, value }) => [type, Number(value)]));
+  return new Date(Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second));
+}
+
+const formatter = (options) => new Intl.DateTimeFormat([], { timeZone: "UTC", ...options });
+const say = (time, options) => formatter(options).format(time);
+const cycle = (hours) => (hours === "12" ? { hourCycle: "h12" } : hours === "24" ? { hourCycle: "h23" } : {});
+
+/** "America/Argentina/Buenos_Aires" is Buenos Aires. */
+export const cityOf = (zone) => zone.split("/").at(-1).replaceAll("_", " ");
+
+function digital(el, { cols, rows, settings }) {
   // Side by side only when it's wide and low; otherwise the date goes underneath and the digits get bigger.
-  const row = rows > 2 && cols / rows >= 3;
+  const row = rows > 2 && settings.date && cols / rows >= 3;
   const box = make("div", "box");
   const inner = make("div", `fit ${row ? "row" : "stack"}`);
   const digits = make("span");
@@ -78,20 +109,20 @@ function digital(el, { cols, rows }) {
   const date = make("span");
   put(inner, put(make("div", "time show"), digits, half));
   // Two rows tall is only enough for the time.
-  if (rows > 2) put(inner, put(make("div", "when"), weekday, date));
+  if (rows > 2 && settings.date) put(inner, put(make("div", "when"), weekday, date));
   put(el, put(box, inner));
   const fit = fitter(box, inner);
   return (now) => {
-    const parts = new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" }).formatToParts(now);
+    const parts = formatter({ hour: "numeric", minute: "2-digit", ...cycle(settings.hours) }).formatToParts(now);
     digits.textContent = parts.filter((p) => p.type !== "dayPeriod").map((p) => p.value).join("").trim();
     half.textContent = parts.find((p) => p.type === "dayPeriod")?.value ?? "";
-    weekday.textContent = now.toLocaleDateString([], { weekday: "long" });
-    date.textContent = now.toLocaleDateString([], { month: "long", day: "numeric" });
+    weekday.textContent = say(now, { weekday: "long" });
+    date.textContent = say(now, { month: "long", day: "numeric" });
     fit();
   };
 }
 
-function face(el, { cols, rows }) {
+function face(el, { cols, rows, settings }) {
   // Small faces keep only the quarter marks, so they still read from across the room.
   const small = Math.min(cols, rows) <= 3;
   const marks = Array.from({ length: 12 }, (_, i) => {
@@ -104,16 +135,16 @@ function face(el, { cols, rows }) {
   const box = make("div", "box");
   box.innerHTML = `<svg viewBox="0 0 100 100" role="img" stroke-linecap="round">${marks}
     ${hand("hour", 50, 29, small ? 8 : 5.2, "--ink")}${hand("minute", 50, 17, small ? 6 : 3.6, "--ink")}
-    ${small ? "" : hand("second", 59, 14, 1.3, "--accent")}<circle cx="50" cy="50" r="${small ? 5.5 : 3.4}" fill="var(--accent)"/></svg>`;
+    ${small || !settings.seconds ? "" : hand("second", 59, 14, 1.3, "--accent")}<circle cx="50" cy="50" r="${small ? 5.5 : 3.4}" fill="var(--accent)"/></svg>`;
   put(el, box);
   const svg = box.firstElementChild;
   const turn = (name, degrees) => svg.querySelector(`[data-hand=${name}]`)?.setAttribute("transform", `rotate(${degrees} 50 50)`);
   return (now) => {
-    const [h, m, s] = [now.getHours(), now.getMinutes(), now.getSeconds()];
+    const [h, m, s] = [now.getUTCHours(), now.getUTCMinutes(), now.getUTCSeconds()];
     turn("hour", h * 30 + m / 2);
     turn("minute", m * 6 + s / 10);
     turn("second", s * 6);
-    svg.setAttribute("aria-label", now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+    svg.setAttribute("aria-label", say(now, { hour: "numeric", minute: "2-digit" }));
   };
 }
 
@@ -123,9 +154,9 @@ const PAST = ["", "five", "ten", "quarter", "twenty", "twenty-five", "half"];
 /** To the nearest five minutes, as two lines: what comes before the hour, and the hour itself. */
 export function inWords(now) {
   const near = new Date(now);
-  near.setMinutes(Math.round(now.getMinutes() / 5) * 5, 0, 0);
-  const step = near.getMinutes() / 5;
-  const hour = near.getHours();
+  near.setUTCMinutes(Math.round(now.getUTCMinutes() / 5) * 5, 0, 0);
+  const step = near.getUTCMinutes() / 5;
+  const hour = near.getUTCHours();
   if (step === 0) return hour === 0 ? ["It's", "midnight"] : hour === 12 ? ["It's", "noon"] : ["It's", `${HOURS[hour % 12]} o'clock`];
   return step <= 6 ? [`It's ${PAST[step]} past`, HOURS[hour % 12]] : [`It's ${PAST[12 - step]} to`, HOURS[(hour + 1) % 12]];
 }
@@ -152,14 +183,14 @@ function date(el) {
   put(el, put(leaf, put(top, weekday), put(rest, put(inner, number, month))));
   const fits = [fitter(top, weekday, 0.84, 0.6), fitter(rest, inner, 0.84, 0.84)];
   return (now) => {
-    weekday.textContent = now.toLocaleDateString([], { weekday: "long" });
-    number.textContent = now.getDate();
-    month.textContent = now.toLocaleDateString([], { month: "long" });
+    weekday.textContent = say(now, { weekday: "long" });
+    number.textContent = now.getUTCDate();
+    month.textContent = say(now, { month: "long" });
     for (const fit of fits) fit();
   };
 }
 
-function day(el, { cols, rows, cell }) {
+function day(el, { cols, rows, cell, settings }) {
   const box = make("div", "day");
   const tall = rows >= 2;
   box.style.fontSize = `${cell * (tall ? 0.34 : 0.3)}px`;
@@ -170,7 +201,7 @@ function day(el, { cols, rows, cell }) {
     const hours = make("div", "hours");
     const every = cols >= 10 ? 3 : 6;
     for (let h = every; h < 24; h += every) {
-      const label = make("span", "", new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: "numeric" }));
+      const label = make("span", "", say(new Date(Date.UTC(2000, 0, 1, h)), { hour: "numeric", ...cycle(settings.hours) }));
       label.style.left = `${(h / 24) * 100}%`;
       hours.append(label);
     }
@@ -178,7 +209,7 @@ function day(el, { cols, rows, cell }) {
   }
   put(el, box);
   return (now) => {
-    const part = ((now.getHours() * 60 + now.getMinutes()) / 1440) * 100;
+    const part = ((now.getUTCHours() * 60 + now.getUTCMinutes()) / 1440) * 100;
     gone.style.width = mark.style.left = `${part}%`;
     box.setAttribute("aria-label", `${Math.round(part)}% of today has gone`);
   };
@@ -190,20 +221,50 @@ function page(el, { cols, rows, cell }) {
   const box = make("div", `page ${tall ? "tall" : "flat"}`);
   const [a, b, c] = [make("div"), make("div"), make("div")];
   put(el, put(box, a, b, c));
-  const draws = [face(a, { cols: 8, rows: 8 }), digital(b, { cols: 6, rows: 4 }), day(c, { cols, rows: 2, cell })];
+  const settings = { hours: "auto", date: true, seconds: true };
+  const draws = [face(a, { cols: 8, rows: 8, settings }), digital(b, { cols: 6, rows: 4, settings }), day(c, { cols, rows: 2, cell, settings })];
   return (now) => draws.forEach((draw) => draw(now));
 }
 
 const VIEWS = { digital, face, words, date, day, page };
 
 export function mount(el, frame) {
-  put(el, make("style", "", css));
-  // The style tag must not count towards the height of what's drawn.
-  const area = make("div");
-  area.style.height = "100%";
-  put(el, area);
-  const draw = VIEWS[frame.view](area, frame);
-  draw(new Date());
-  const timer = setInterval(() => draw(new Date()), 1000);
+  const { view, rows, cell, settings } = frame;
+  const zone = settings.timezone;
+  const title = settings.name.trim() || (zone && cityOf(zone));
+
+  const box = make("div", `clock${title ? " named" : ""}${rows === 1 ? " low" : ""}`);
+  const name = make("div", "name");
+  const [who, when] = [make("span"), make("span")];
+  put(name, who, when);
+  const area = make("div", "area");
+  put(el, make("style", "", css), put(box, ...(title ? [name] : []), area));
+
+  let last = "";
+  const label = (day) => {
+    const looks = [day, name.clientWidth, getComputedStyle(name).fontFamily, document.fonts.status].join("|");
+    if (looks === last) return;
+    last = looks;
+    who.textContent = title;
+    when.textContent = day && `, ${day}`;
+    // A long name gets smaller, down to a point, and only then is cut short. The day never is.
+    const size = Math.min(0.24 + rows * 0.06, 0.6) * cell;
+    name.style.fontSize = `${size}px`;
+    const over = who.scrollWidth - who.clientWidth;
+    if (over > 0) name.style.fontSize = `${size * Math.max(0.6, 0.97 * (name.clientWidth - size) / (name.clientWidth - size + over))}px`;
+  };
+
+  const showsDate = view === "date" || (view === "digital" && rows > 2 && settings.date);
+  const draw = VIEWS[view](area, frame);
+  const tick = () => {
+    const now = new Date();
+    const time = timeIn(zone, now);
+    // Say so when it's already tomorrow there, or still yesterday, and nothing else on the tile does.
+    const elsewhen = !showsDate && time.getUTCDate() !== now.getDate();
+    if (title) label(elsewhen ? say(time, { weekday: "short" }) : "");
+    draw(time);
+  };
+  tick();
+  const timer = setInterval(tick, 1000);
   return () => clearInterval(timer);
 }

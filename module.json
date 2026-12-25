@@ -1,8 +1,8 @@
 {
   "id": "clock",
   "name": "Clock",
-  "description": "The time and date: in big digits, on a clock face, in words, as a calendar page, or as a bar showing how much of the day has gone.",
-  "version": "1.1.0",
+  "description": "The time and date: in big digits, on a clock face, in words, as a calendar page, or as a bar showing how much of the day has gone. Each one can show a different place.",
+  "version": "1.2.0",
   "contract": 1,
   "views": [
     { "id": "digital", "sizes": ["12x5", "12x3", "8x4", "6x4", "6x2", "4x2"] },
@@ -11,5 +11,19 @@
     { "id": "date", "sizes": ["6x6", "4x4", "3x3", "2x2"] },
     { "id": "day", "sizes": ["12x2", "12x1", "6x2", "6x1"] },
     { "id": "page", "sizes": ["full"] }
+  ],
+  "settings": [
+    { "id": "timezone", "label": "Time zone", "type": "timezone" },
+    { "id": "name", "label": "Name", "type": "text", "hint": "Without one, a clock in another time zone shows its city." },
+    {
+      "id": "hours", "label": "Hours", "type": "choice", "views": ["digital", "day"],
+      "options": [
+        { "value": "auto", "label": "Same as this screen" },
+        { "value": "12", "label": "12 hour (3:00 PM)" },
+        { "value": "24", "label": "24 hour (15:00)" }
+      ]
+    },
+    { "id": "date", "label": "Show the date", "type": "switch", "default": true, "views": ["digital"], "hint": "On sizes at least 3 cells tall." },
+    { "id": "seconds", "label": "Second hand", "type": "switch", "default": true, "views": ["face"], "hint": "On sizes from 4 × 4." }
   ]
 }

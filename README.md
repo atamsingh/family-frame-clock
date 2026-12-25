@@ -12,7 +12,7 @@ atamsingh/family-frame-clock
 ```
 
 You get the newest version, pinned: it won't change until you choose to. For a particular one, add its tag, like
-`atamsingh/family-frame-clock@v1.1.0`.
+`atamsingh/family-frame-clock@v1.2.0`.
 
 A new frame already comes with a copy of this module, so remove that one first.
 
@@ -29,8 +29,23 @@ A new frame already comes with a copy of this module, so remove that one first.
 | Day | 12x2, 12x1, 6x2, 6x1 | How much of today has gone |
 | Page | Full page | A face, the digits and the day, opened from the bar |
 
-Sizes are in grid cells, width by height. Times and dates use the screen's own time zone, language and 12 or 24 hour
-style.
+Sizes are in grid cells, width by height.
+
+## Settings
+
+Each clock on the wall has its own, so you can have one for home and one for every place you call. In Arrange the wall,
+press a clock to change them.
+
+| Setting | On | Without it |
+|---|---|---|
+| Time zone | Every view | The screen's own |
+| Name | Every view | A clock in another time zone shows its city |
+| Hours: 12 or 24 | Digits, Day | The screen's own style |
+| Show the date | Digits | On |
+| Second hand | Face | On |
+
+When it's a different day somewhere else and the tile has no date on it, the weekday goes after the name, like
+"Honolulu, Thu". The full page always shows the screen's own time. Dates are in the screen's language.
 
 ## Themes
 
@@ -51,7 +66,8 @@ Each theme's font has a different width, so the text is measured and sized to fi
 
 ## Change it
 
-`views.js` is the whole module; there's no build step and no server half. `node --test` checks the wording of the time.
+`views.js` is the whole module; there's no build step and no server half. `node --test` checks the wording of the time and the
+time zones.
 To redo the pictures, run this in a copy of the Family Frame repo:
 
 ```bash
@@ -59,4 +75,4 @@ npm run pictures -- ../family-frame-clock
 ```
 
 To release a version, change `version` in `module.json`, commit, and tag the commit with the same number, like
-`v1.2.0`.
+`v1.3.0`.
