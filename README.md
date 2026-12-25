@@ -22,7 +22,7 @@ A new frame already comes with a copy of this module, so remove that one first.
 
 | View | Sizes | What it shows |
 |---|---|---|
-| Digits | 12x5, 12x3, 8x4, 6x4, 6x2, 4x2 | The time, with the date when there's room |
+| Digits | 12x5, 12x3, 8x4, 6x4, 4x3, 6x2, 4x2 | The time, with the date when there's room |
 | Face | 8x8, 6x6, 4x4, 3x3, 2x2 | A clock face. The two smallest drop the second hand and small marks |
 | Words | 12x4, 12x2, 6x4, 4x4 | The time to the nearest five minutes, in English |
 | Date | 6x6, 4x4, 3x3, 2x2 | Today, as a page from a calendar |
